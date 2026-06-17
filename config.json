@@ -1,0 +1,14 @@
+{
+    "host": "0.0.0.0",
+    "port": 8000,
+    "root_path": "",
+    "phash_threshold": 10,
+    "ssim_threshold": 0.90,
+    "scan_concurrency": 4,
+    "scan_timeout": 600,
+    "supported_formats": [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tiff", ".tif", ".gif"],
+    "thumbnail_size": [300, 300],
+    "cache_dir": ".cache",
+    "max_group_size": 10,
+    "ssim_enabled": true
+}

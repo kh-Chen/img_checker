@@ -1,0 +1,42 @@
+{
+  "dir_id": "7ddcfedee7f0d43f",
+  "scan_path": "D:\\codes",
+  "phash_threshold": 10,
+  "ssim_threshold": 0.9,
+  "scan_time": 1778755423.4903615,
+  "scan_time_str": "2026-05-14 18:43:43",
+  "similarity_groups": [
+    {
+      "group_id": 0,
+      "images": [
+        {
+          "path": "D:\\codes\\test1.jpg",
+          "filename": "test1.jpg",
+          "size_bytes": 1024,
+          "size_mb": 0.0,
+          "width": 100,
+          "height": 100,
+          "format": "jpg",
+          "phash": "abc123",
+          "dhash": "def456"
+        },
+        {
+          "path": "D:\\codes\\test2.jpg",
+          "filename": "test2.jpg",
+          "size_bytes": 2048,
+          "size_mb": 0.0,
+          "width": 100,
+          "height": 100,
+          "format": "jpg",
+          "phash": "abc124",
+          "dhash": "def457"
+        }
+      ],
+      "ssim_scores": {
+        "D:\\codes\\test1.jpg|D:\\codes\\test2.jpg": 0.95
+      }
+    }
+  ],
+  "group_count": 1,
+  "total_images": 2
+}

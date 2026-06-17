@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>imgchecker - 图片相似度检查</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1 class="logo">img<span>checker</span></h1>
+                <button id="btnBackConfig" class="btn-back" hidden>
+                    <span class="back-arrow">←</span> 配置
+                </button>
+            </div>
+
+            <div class="sidebar-controls" id="sidebarControls">
+                <div class="control-group">
+                    <label for="scanPath">扫描路径</label>
+                    <div class="input-row">
+                        <input type="text" id="scanPath" placeholder="输入目标目录路径...">
+                        <button id="btnBrowse" class="btn-icon" title="选择路径">📁</button>
+                    </div>
+                </div>
+
+            <div class="control-group">
+                <label for="phashThreshold">
+                    pHash 阈值 <span id="phashValue" class="value-badge">10</span>
+                </label>
+                <input type="range" id="phashThreshold" min="1" max="30" value="10">
+                <small class="hint">汉明距离越小，要求越严格</small>
+            </div>
+
+            <div class="control-group">
+                <label for="ssimThreshold">
+                    SSIM 阈值 <span id="ssimValue" class="value-badge">0.90</span>
+                </label>
+                <input type="range" id="ssimThreshold" min="50" max="100" value="90" step="1">
+                <small class="hint">值越大，要求越严格</small>
+            </div>
+
+            <div class="control-group control-toggle">
+                <label for="ssimEnabled">
+                    <input type="checkbox" id="ssimEnabled" checked>
+                    SSIM 精确验证
+                </label>
+                <small class="hint">关闭后仅使用 pHash 粗筛，速度更快但可能有误判</small>
+            </div>
+
+            <div class="btn-row">
+                <button id="btnScan" class="btn-primary">
+                    <span class="btn-text">开始扫描</span>
+                    <span class="btn-loading" hidden>
+                        <span class="spinner"></span> 扫描中...
+                    </span>
+                </button>
+                <button id="btnCancel" class="btn-danger" disabled>
+                    取消
+                </button>
+            </div>
+
+            </div>
+
+            <div class="sidebar-footer">
+                <!-- 缓存管理 -->
+                <div class="cache-section">
+                    <div class="cache-header" id="cacheHeader">
+                        <span class="cache-title">📦 缓存管理</span>
+                        <span class="cache-toggle" id="cacheToggle">▸</span>
+                    </div>
+                    <div class="cache-body" id="cacheBody" hidden>
+                        <div id="cacheList" class="cache-list"></div>
+                        <div class="cache-actions">
+                            <button id="btnClearAllCache" class="btn-sm btn-secondary">清空全部</button>
+                            <button id="btnRefreshCache" class="btn-sm btn-secondary">刷新</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 结果统计工具栏 -->
+            <div class="results-toolbar" id="resultsToolbar" hidden>
+                <div class="stats" id="statsPanel">
+                    <div class="stat-item">
+                        <span class="stat-num" id="statGroups">0</span>
+                        <span class="stat-label">相似组</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num" id="statImages">0</span>
+                        <span class="stat-label">相似图片</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num" id="statSelected">0</span>
+                        <span class="stat-label">已选择</span>
+                    </div>
+                </div>
+                <button id="btnDeleteSelected" class="btn-danger btn-delete-toolbar" hidden>
+                    删除已选 (<span id="deleteCount">0</span>)
+                </button>
+            </div>
+
+            <!-- 状态视图：统一容器 -->
+            <div id="statusView" class="status-view">
+                <!-- idle：未扫描 -->
+                <div id="viewIdle" class="view-pane">
+                    <div class="status-icon">🔍</div>
+                    <h2 class="status-title">未扫描</h2>
+                    <p class="status-desc">在左侧输入目录路径，点击"开始扫描"查找相似图片</p>
+                </div>
+
+                <!-- scanning：扫描进度 -->
+                <div id="viewScanning" class="view-pane" hidden>
+                    <div class="status-icon anim-spin">⚙️</div>
+                    <h2 class="status-title" id="mainStage">扫描中</h2>
+                    <div class="main-progress">
+                        <div class="main-progress-bar">
+                            <div class="main-progress-fill" id="mainProgressFill"></div>
+                        </div>
+                        <div class="main-progress-info">
+                            <span id="mainProgressPercent">0%</span>
+                            <span id="mainProgressMsg">准备中</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- nodupes：扫描完成无重复 -->
+                <div id="viewNoDupes" class="view-pane" hidden>
+                    <div class="status-icon">✅</div>
+                    <h2 class="status-title">未发现重复</h2>
+                    <p class="status-desc">所有图片均无重复，无需删除</p>
+                </div>
+            </div>
+
+            <!-- 结果视图 -->
+            <div id="resultsContainer" class="results-container" hidden></div>
+
+        </main>
+    </div>
+
+    <!-- 确认弹窗 -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <h3>确认删除</h3>
+            <p id="confirmMsg"></p>
+            <div class="modal-actions">
+                <button id="btnConfirmCancel" class="btn-secondary">取消</button>
+                <button id="btnConfirmOk" class="btn-danger">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div id="imagePreviewModal" class="modal preview-modal">
+        <div class="modal-overlay"></div>
+        <div class="preview-content">
+            <button class="preview-prev" title="上一张">&#8592;</button>
+            <img class="preview-image" src="" alt="预览">
+            <div class="preview-info">
+                <div class="preview-filename"></div>
+                <div class="preview-size"></div>
+                <div class="preview-index">0/0</div>
+            </div>
+            <button class="preview-next" title="下一张">&#8594;</button>
+            <button class="preview-close" title="关闭">&#215;</button>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- 文件选择模态框 -->
+    <div id="fileBrowserModal" class="modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content file-browser">
+            <h3>选择目录</h3>
+            <div class="file-browser-header">
+                <button id="btnBrowserBack" class="btn-back" disabled>
+                    <span class="back-arrow">←</span> 上级
+                </button>
+                <div class="current-path" id="currentPath">/</div>
+            </div>
+            <div class="file-browser-body">
+                <div class="file-list" id="fileList"></div>
+                <div class="file-empty" id="fileEmpty" hidden>没有可选择的目录</div>
+            </div>
+            <div class="file-browser-actions">
+                <button id="btnBrowserCancel" class="btn-secondary">取消</button>
+                <button id="btnBrowserSelect" class="btn-primary" disabled>选择</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=20260518"></script>
+</body>
+</html>
